@@ -36,6 +36,7 @@ input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--act);ma
 .nav{display:flex;gap:8px;overflow-x:auto;padding-block:14px}.nav a{flex:none;text-decoration:none;display:flex;align-items:center;border-color:var(--line);color:var(--ink);font-size:15px}
 @media(max-width:640px){.hero{grid-template-columns:minmax(0,1fr)}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script><script src="account.js"></script>
 <div id="note" class="band" role="status"><span id="notet">Opening your plan…</span><button id="blank" hidden>Start with my own numbers</button></div>
 <style>.tabs{background:var(--ube);display:flex;gap:6px;overflow-x:auto;padding-block:12px 0}.tabs button{flex:none;border:0;border-radius:12px 12px 0 0;color:#dcc9ee;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tabs button[aria-selected=true]{background:#fff;color:#4a1d73}.hero{padding-top:28px}.hero .ren{border-color:#ffffff80;color:#fff;margin-top:12px;font-size:15px}[hidden]{display:none!important}</style>
 <main id="main" inert><div class="tabs band" role="tablist" aria-label="Branches" id="tabs"></div>
@@ -261,9 +262,9 @@ function local(){clearTimeout(late);let v;try{v=JSON.parse(localStorage.getItem(
 }
 </script><script>
 {const $=i=>document.getElementById(i),KEY='xebi-plan',say=t=>$('a-msg').textContent=t;let pending=null;
- $('a-save').onclick=()=>{let plan=null;try{plan=JSON.parse(localStorage.getItem(KEY))}catch{}if(!plan)return say('Nothing to back up yet. Enter your own numbers first.');
+ $('a-save').onclick=async()=>{let plan=null;try{plan=window.xebiCloud?.active()?await xebiCloud.plan():JSON.parse(localStorage.getItem(KEY))}catch{return say('The backup could not be made. Check your connection, then try again.')}if(!plan||!Object.keys(plan).length)return say('Nothing to back up yet. Enter your own numbers first.');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'cafe-xebi',plan},null,1)],{type:'application/json'}));a.download='cafe-xebi-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);say('Backup downloaded. It includes staff pay, so keep it private.')};
- $('a-load').onclick=()=>{if(!pending)return $('a-file').click();try{localStorage.setItem(KEY,JSON.stringify(pending));location.reload()}catch{say('This browser could not save the plan. Turn off private browsing, then try again.')}};
+ $('a-load').onclick=async()=>{if(!pending)return $('a-file').click();try{if(window.xebiCloud?.active())await xebiCloud.replaceAll(pending);else localStorage.setItem(KEY,JSON.stringify(pending));location.reload()}catch{say('The plan could not be saved. Check your connection, then try again.')}};
  $('a-file').onchange=async()=>{const f=$('a-file').files[0];if(!f)return;try{const b=JSON.parse(await f.text()),k=Object.keys(b.plan);
   if(b.app!=='cafe-xebi'||!k.length||!k.every(i=>/^((b\d+|sh)\.)?[a-z][\w-]*$/.test(i)&&b.plan[i]&&typeof b.plan[i]==='object'&&!Array.isArray(b.plan[i])))throw 0;
   pending=b.plan;$('a-load').textContent='Replace my plan';say(`This backup has ${k.length} saved items. Tap "Replace my plan" to use it instead of what is here now.`)}catch{pending=null;say('That file is not a Cafe Xebi backup.')}$('a-file').value=''}}
